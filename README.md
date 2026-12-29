@@ -209,3 +209,18 @@ with nothing on it but Homebrew.
 ## License
 
 MIT — see [`LICENSE`](LICENSE).
+
+## Choosing tests
+
+Run `make ci-plan` to see the last successful commit and the test selection.
+`make check` includes local changes. `make ci` checks the committed work
+and records a new base in Git's private directory only after all gates pass.
+The first run, changed tools and unmapped or shared inputs select all suites.
+Use `make ci-full` for production.
+
+Use `make test ONLY=turn` during development. Valid names are
+`turn`, `ui`.
+The UI and turn tests follow their separate CMake libraries. The host build and portability checks always run. CI also checks the LVGL revision.
+
+Keep [the mapping](scripts/testscope.py) in sync with the
+[baseline policy](https://github.com/andygeiss/baseline/blob/v6.1.0/operations/ci.md#selecting-tests).

@@ -5,8 +5,9 @@
 BIN = build/kai_sim
 
 # Targets are alphabetical, so the default is named rather than first.
+export ONLY
 .DEFAULT_GOAL = check
-.PHONY: bench build check ci clean firmware flash run test
+.PHONY: bench build check ci ci-full ci-plan clean firmware flash run test
 
 # Where a turn's seconds go, against whichever server .env points at. Takes a
 # run count and a brain: `make bench RUNS=5 BRAIN=some-faster-model`. Sources
@@ -43,17 +44,23 @@ check:
 	! nm -u build/ui-portable.o | grep -i 'sdl\|esp_'
 	clang -std=c11 -Wall -Wextra -Werror -Ivoice -c voice/turn.c -o build/turn-portable.o
 	! nm -u build/turn-portable.o | grep -i 'sdl\|esp_'
-	./build/kai_turn_test
-	./build/kai_test
+	python3 -I scripts/testscope.py check
 
 # The same gates against the commit: a file never added, such as the generated
 # font, cannot make it green. Run before every push. lvgl/ is gitignored, so
-# the copy borrows this checkout's. cmake --version runs first, inside the
-# copy, so the run records which toolchain ran. The archive goes through a
+# the copy borrows this checkout's. The selector records the
+# compiler, CMake and library versions. The archive goes through a
 # file so git's exit status stops the run; one shell line so the trap cleans
 # up however check ends.
-ci:
-	t=$$(mktemp); d=$$(mktemp -d); trap 'rm -rf "$$t" "$$d"' EXIT; git archive -o "$$t" HEAD && tar -xf "$$t" -C "$$d" && ln -s "$(CURDIR)/lvgl" "$$d/lvgl" && cmake --version && $(MAKE) -C "$$d" check
+ci ci-full:
+	@set -eu; h=$$(git rev-parse HEAD); t=$$(mktemp); d=$$(mktemp -d); trap 'rm -rf "$$t" "$$d"' EXIT; \
+	git archive -o "$$t" "$$h"; tar -xf "$$t" -C "$$d"; \
+	ln -s "$(CURDIR)/lvgl" "$$d/lvgl"; \
+	$(MAKE) -C "$$d" check TEST_REPO="$(CURDIR)" TEST_HEAD="$$h" TEST_SCOPE="$@" TEST_RESULT="$$t"; \
+	python3 -I scripts/testscope.py record "$$t"
+
+ci-plan:
+	python3 -I scripts/testscope.py plan
 
 clean:
 	rm -rf build/
@@ -95,5 +102,4 @@ run: build
 
 # The inner loop: the last gate of check, without the rest of them.
 test: build
-	./build/kai_turn_test
-	./build/kai_test
+	python3 -I scripts/testscope.py test
