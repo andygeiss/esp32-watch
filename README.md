@@ -223,4 +223,4 @@ Use `make test ONLY=turn` during development. Valid names are
 The UI and turn tests follow their separate CMake libraries. The host build and portability checks always run. CI also checks the LVGL revision.
 
 Keep [the mapping](scripts/testscope.py) in sync with the
-[baseline policy](https://github.com/andygeiss/baseline/blob/v6.1.0/operations/ci.md#selecting-tests).
+[baseline policy](https://github.com/andygeiss/baseline/blob/v6.3.0/operations/ci.md#selecting-tests).
